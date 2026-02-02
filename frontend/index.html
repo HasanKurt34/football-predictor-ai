@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="AI destekli futbol maç tahmin platformu. Makine öğrenmesi ile maç sonuçlarını tahmin edin.">
+    <title>⚽ FootballAI - AI Destekli Futbol Tahminleri</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="loader">
+            <div class="loader-ball"></div>
+            <p>Yükleniyor...</p>
+        </div>
+    </div>
+
+    <!-- API Key Modal -->
+    <div id="api-key-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🔑 API Anahtarı Gerekli</h2>
+            </div>
+            <div class="modal-body">
+                <p>Gerçek maç verilerine erişmek için RapidAPI anahtarınızı girin.</p>
+                <a href="https://rapidapi.com/api-sports/api/api-football" target="_blank" class="api-link">
+                    → Ücretsiz API Anahtarı Al
+                </a>
+                <div class="input-group">
+                    <label for="api-key-input">RapidAPI Key</label>
+                    <input type="password" id="api-key-input" placeholder="API anahtarınızı yapıştırın...">
+                </div>
+                <button id="save-api-key" class="btn btn-primary">
+                    <span class="btn-icon">✓</span>
+                    Kaydet ve Başla
+                </button>
+                <button id="skip-api-key" class="btn btn-secondary">
+                    Demo Mod ile Devam Et
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="#" class="nav-logo">
+                <span class="logo-icon">⚽</span>
+                <span class="logo-text">Football<span class="accent">AI</span></span>
+            </a>
+            <div class="nav-links">
+                <a href="#predictions" class="nav-link active">Tahminler</a>
+                <a href="#standings" class="nav-link">Puan Durumu</a>
+                <a href="#train" class="nav-link">Model Eğitimi</a>
+            </div>
+            <div class="nav-actions">
+                <select id="league-selector" class="league-select">
+                    <option value="PL">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League</option>
+                    <option value="BL1">🇩🇪 Bundesliga</option>
+                    <option value="PD">🇪🇸 La Liga</option>
+                    <option value="SA">🇮🇹 Serie A</option>
+                    <option value="FL1">🇫🇷 Ligue 1</option>
+                    <option value="CL">🇪🇺 Champions League</option>
+                </select>
+                <button id="settings-btn" class="btn btn-icon-only" title="Ayarlar">
+                    ⚙️
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="hero">
+        <div class="hero-bg">
+            <div class="hero-gradient"></div>
+            <div class="hero-grid"></div>
+        </div>
+        <div class="hero-content">
+            <div class="hero-badge">
+                <span class="badge-icon">🤖</span>
+                AI Powered
+            </div>
+            <h1 class="hero-title">
+                Futbol <span class="gradient-text">Tahminleri</span>
+            </h1>
+            <p class="hero-subtitle">
+                Makine öğrenmesi ile geçmiş verileri analiz ederek maç sonuçlarını tahmin ediyoruz.
+            </p>
+            <div class="hero-stats">
+                <div class="stat-item">
+                    <span class="stat-value" id="stat-accuracy">-%</span>
+                    <span class="stat-label">Doğruluk</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="stat-matches">-</span>
+                    <span class="stat-label">Analiz Edilen Maç</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="stat-leagues">7</span>
+                    <span class="stat-label">Lig</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Model Status Alert -->
+        <div id="model-alert" class="alert alert-warning hidden">
+            <span class="alert-icon">⚠️</span>
+            <div class="alert-content">
+                <strong>Model Eğitilmedi!</strong>
+                <p>Tahmin yapabilmek için önce modeli eğitmeniz gerekiyor.</p>
+            </div>
+            <button id="train-now-btn" class="btn btn-primary btn-sm">Şimdi Eğit</button>
+        </div>
+
+        <!-- Predictions Section -->
+        <section id="predictions" class="section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <span class="title-icon">🔮</span>
+                    Yaklaşan Maçlar & Tahminler
+                </h2>
+                <button id="refresh-fixtures" class="btn btn-secondary btn-sm">
+                    🔄 Yenile
+                </button>
+            </div>
+
+            <div id="fixtures-container" class="fixtures-grid">
+                <!-- Fixtures will be loaded here -->
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+            </div>
+        </section>
+
+        <!-- Standings Section -->
+        <section id="standings" class="section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <span class="title-icon">🏆</span>
+                    Puan Durumu
+                </h2>
+            </div>
+
+            <div class="standings-container">
+                <table id="standings-table" class="standings-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Takım</th>
+                            <th>O</th>
+                            <th>G</th>
+                            <th>B</th>
+                            <th>M</th>
+                            <th>AG</th>
+                            <th>YG</th>
+                            <th>AV</th>
+                            <th>P</th>
+                            <th>Form</th>
+                        </tr>
+                    </thead>
+                    <tbody id="standings-body">
+                        <!-- Standings will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Training Section -->
+        <section id="train" class="section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <span class="title-icon">🧠</span>
+                    Model Eğitimi
+                </h2>
+            </div>
+
+            <div class="training-container">
+                <div class="training-info">
+                    <h3>Makine Öğrenmesi Modeli</h3>
+                    <p>
+                        Geçmiş maç verilerini kullanarak bir Random Forest modeli eğitin.
+                        Model, takım formu, gol istatistikleri, H2H geçmişi ve puan durumu
+                        gibi özellikleri analiz eder.
+                    </p>
+
+                    <div class="training-features">
+                        <h4>Kullanılan Özellikler:</h4>
+                        <div class="feature-tags">
+                            <span class="feature-tag">Son 5 Maç Formu</span>
+                            <span class="feature-tag">Gol Ortalaması</span>
+                            <span class="feature-tag">H2H Geçmişi</span>
+                            <span class="feature-tag">Puan Durumu</span>
+                            <span class="feature-tag">Ev/Deplasman</span>
+                            <span class="feature-tag">Yenilen Gol</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="training-controls">
+                    <div class="control-group">
+                        <label>Eğitim Verileri</label>
+                        <div class="checkbox-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="PL" checked> Premier League
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="PD"> La Liga
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="BL1"> Bundesliga
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Sezonlar</label>
+                        <div class="checkbox-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="2024" checked> 2024-25
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="2023" checked> 2023-24
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="2022"> 2022-23
+                            </label>
+                        </div>
+                    </div>
+
+                    <button id="start-training" class="btn btn-primary btn-lg">
+                        <span class="btn-icon">🚀</span>
+                        Eğitimi Başlat
+                    </button>
+                </div>
+
+                <!-- Training Progress -->
+                <div id="training-progress" class="training-progress hidden">
+                    <div class="progress-header">
+                        <h4>Eğitim Devam Ediyor...</h4>
+                        <span id="progress-percent">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="progress-fill" class="progress-fill"></div>
+                    </div>
+                    <p id="progress-status">Veri toplaniyor...</p>
+                </div>
+
+                <!-- Training Results -->
+                <div id="training-results" class="training-results hidden">
+                    <h4>✅ Eğitim Tamamlandı!</h4>
+                    <div class="results-grid">
+                        <div class="result-card">
+                            <span class="result-value" id="result-accuracy">-</span>
+                            <span class="result-label">Doğruluk</span>
+                        </div>
+                        <div class="result-card">
+                            <span class="result-value" id="result-cv">-</span>
+                            <span class="result-label">CV Score</span>
+                        </div>
+                    </div>
+                    <div class="feature-importance">
+                        <h5>En Önemli Özellikler:</h5>
+                        <div id="importance-chart" class="importance-bars"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Prediction Modal -->
+    <div id="prediction-modal" class="modal hidden">
+        <div class="modal-content modal-lg">
+            <button class="modal-close" id="close-prediction-modal">&times;</button>
+            <div class="modal-header">
+                <h2 id="modal-match-title">Maç Tahmini</h2>
+            </div>
+            <div class="modal-body">
+                <div class="prediction-teams">
+                    <div class="team-card home">
+                        <img id="modal-home-logo" src="" alt="" class="team-logo">
+                        <span id="modal-home-name" class="team-name">-</span>
+                    </div>
+                    <div class="vs-badge">VS</div>
+                    <div class="team-card away">
+                        <img id="modal-away-logo" src="" alt="" class="team-logo">
+                        <span id="modal-away-name" class="team-name">-</span>
+                    </div>
+                </div>
+
+                <div class="prediction-result">
+                    <div class="prediction-badge" id="modal-prediction">
+                        -
+                    </div>
+                    <div class="confidence-meter">
+                        <span class="confidence-label">Güven:</span>
+                        <div class="confidence-bar">
+                            <div id="modal-confidence-fill" class="confidence-fill"></div>
+                        </div>
+                        <span id="modal-confidence" class="confidence-value">-%</span>
+                    </div>
+                </div>
+
+                <div class="probability-bars">
+                    <div class="prob-item">
+                        <span class="prob-label">Ev Sahibi</span>
+                        <div class="prob-bar">
+                            <div id="prob-home" class="prob-fill home"></div>
+                        </div>
+                        <span id="prob-home-value" class="prob-value">-%</span>
+                    </div>
+                    <div class="prob-item">
+                        <span class="prob-label">Berabere</span>
+                        <div class="prob-bar">
+                            <div id="prob-draw" class="prob-fill draw"></div>
+                        </div>
+                        <span id="prob-draw-value" class="prob-value">-%</span>
+                    </div>
+                    <div class="prob-item">
+                        <span class="prob-label">Deplasman</span>
+                        <div class="prob-bar">
+                            <div id="prob-away" class="prob-fill away"></div>
+                        </div>
+                        <span id="prob-away-value" class="prob-value">-%</span>
+                    </div>
+                </div>
+
+                <div id="modal-recommendation" class="recommendation">
+                    -
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p>
+                <span class="footer-logo">⚽ FootballAI</span>
+                <span class="footer-divider">|</span>
+                AI Destekli Futbol Tahmin Platformu
+            </p>
+            <p class="footer-disclaimer">
+                ⚠️ Bu tahminler yalnızca eğlence amaçlıdır. Bahis tavsiyesi değildir.
+            </p>
+        </div>
+    </footer>
+
+    <script src="js/app.js"></script>
+</body>
+
+</html>
